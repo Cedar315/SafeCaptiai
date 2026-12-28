@@ -167,6 +167,14 @@
   #toast { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); background: #2A3448; color: #FFF; padding: 10px 18px; border-radius: 9px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.22); opacity: 0; transition: opacity .25s, transform .25s; z-index: 100; pointer-events: none; max-width: 76%; text-align: center; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(4px); }
   #toast b { color: #7FB3FF; }
+
+#discovery{padding:16px;margin-bottom:16px;border:1px solid #c6d9fc;border-radius:12px;background:#f5f8ff;color:#233c72;font-size:14px}
+.qrow,.hit,.examples{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.qrow{margin-bottom:10px}#request{flex:1;min-width:180px;border:1px solid #b7ccef;border-radius:8px;padding:10px;font:inherit}
+.examples{justify-content:flex-start;margin-bottom:12px}.examples button{background:white;border:1px solid #cddbf2;border-radius:22px;padding:6px 10px;color:#2857a2;cursor:pointer}.examples button:hover{border-color:#316bee}
+.hit{background:white;padding:12px;margin:7px 0;border-radius:9px;line-height:1.65;font-size:13px}.hit div div,#discovery small{color:#566785}
+#apiPreview{margin:auto;padding:24px;border:0;border-radius:14px;max-width:390px;line-height:1.9}#apiPreview::backdrop{background:#182c5366}
+@media(max-width:960px){#discovery{max-width:calc(100vw - 80px)}}
 </style>
 </head>
 <body>
@@ -212,10 +220,17 @@
     </div>
     <div class="content">
       <div class="toolbar">
-        <div class="searchbox">🔍 Search API name / keywords…</div>
+        <button class="btn btn-primary" onclick="openSearch(query.value)">✦ AI Search · 智能检索</button>
         <button class="btn btn-primary" onclick="addNewApi()">+ Add API</button>
         <span style="margin-left:auto;font-size:12px;color:#98A1B5">60 simulated APIs · 2 pending processes</span>
       </div>
+      <section id="discovery" hidden>
+        <div class="qrow"><b>✦ AI Search · 智能接口检索</b><button class="btn btn-ghost" onclick="document.getElementById('discovery').hidden=true">Close ×</button></div>
+        <form class="qrow" onsubmit="event.preventDefault();findApis()"><input type="search" maxlength="240" id="request" aria-label="Describe your workflow" oninput="findApis()" placeholder="Describe your task in English or Chinese · 输入业务需求"><button class="btn btn-primary">Search</button></form>
+        <div class="examples"><button onclick="openSearch(this.textContent)">先校验税号，再通过邮件发送发票</button><button onclick="openSearch(this.textContent)">把 XML 转成 JSON</button><button onclick="openSearch(this.textContent)">Check for duplicate invoices</button></div>
+        <div id="matches" aria-live="polite"></div>
+        <small>Local demo · 7 APIs · 本地意图分类，仅推荐示例接口，不调用大模型或执行流程。</small>
+      </section>
       <div style="background:#F4F6FA;border:1px solid #E8ECF4;border-radius:8px;padding:8px 12px;font-size:12px;color:#5A6478;margin-bottom:14px;">🔎 <b>Repository auto-detection</b>: APIs that fail the health check are automatically marked <b>Unavailable</b> and moved to the Unavailable category; unavailable APIs cannot be reused in BP Builder.</div>
 
       <div class="section-title">⏳ Pending Approval <span class="hint">Click a process to view the full flow before approving · Approval notes are visible to the submitter</span></div>
@@ -317,9 +332,9 @@
       <div class="b3">
         <div class="palette">
           <div class="disc">
-            <div style="font-size:11.5px;font-weight:700;color:#2F6FED;margin-bottom:5px;">🔎 Discovery Search</div>
-            <input value="invoice" oninput="document.getElementById('palList').querySelectorAll('.pnode').forEach(function(n){n.style.display=n.textContent.indexOf(this.value)>-1?'':'none'}.bind(this))" placeholder="Search APIs to drag in…">
-            <div style="font-size:10.5px;color:#98A1B5;margin-top:4px;">Filters the API list below as you type</div>
+            <div style="font-size:11.5px;font-weight:700;color:#2F6FED;margin-bottom:5px;">✦ AI Search · Local demo</div>
+            <input type="search" id="builderQuery" aria-label="Find APIs" maxlength="240" oninput="filterPalette(this.value)" placeholder="Find APIs · 描述你的需求">
+            <div id="builderInfo" style="font-size:11px;color:#53627c;margin-top:6px">Try “check duplicate invoices” or “发票查重”</div>
           </div>
           <div id="palList">
           <div class="pcat">VALIDATION</div>
@@ -607,6 +622,7 @@
   </div>
 </div>
 
+<dialog id="apiPreview"><h3></h3><strong></strong><p></p><button class="btn btn-primary" onclick="this.closest('dialog').close()">Close</button></dialog>
 <div id="toast"></div>
 
 <script>
@@ -742,6 +758,94 @@ renderBell();
   var m = (location.search.match(/view=([^&]+)/) || [])[1] || 'pg-repository';
   if (pages.includes(m)) { go(m, 'Preview', 'direct preview'); }
 })();
+// Local nearest-neighbour classifier. Each row is a labelled set of example requests.
+const capabilities = [
+ ['Validate Tax Number','Tax ID → Validation result','Checks the recipient’s tax identifier.','核验收件方的税号格式和有效性。','税号|校验税号|核对纳税人识别号|验证税务编号|税号是否合法|检查税号是否有效|校验发票|validate invoice|verify VAT number|tax ID check|validate recipient tax number|tax validation|check tax registration'],
+ ['Check Duplicate','Invoice ID → Duplicate flag','Checks whether an invoice has already been recorded.','根据发票标识检查是否已入账。','查重|发票去重|检查重复发票|重复开票|是否已经入账|重复报销|这张发票处理过吗|防止重复提交|detect duplicates|duplicate invoice|already processed|avoid double billing|deduplicate invoices'],
+ ['Send Invoice via Email','JSON → Email delivery','Delivers the invoice to a customer’s inbox. Expects JSON.','通过邮件将发票发给客户，输入格式为 JSON。','邮件|邮箱|发邮件|通过邮件把发票发给客户|发送电子发票到邮箱|把发票发给客户|邮件发送发票|发给客户|发送发票|寄给客户|电邮|email|email the invoice to a customer|deliver invoice by email|send invoice|mail to client|send to inbox'],
+ ['Send via EDI','Invoice → EDI delivery','Transfers structured invoice data over EDI.','按 EDI 方式向合作方传输发票。','edi|通过edi发送发票|电子数据交换|edi传输|edi发送|send invoice via edi|electronic data interchange|transfer via edi|edi delivery'],
+ ['Create Invoice','Order data → Invoice ID','Creates a new invoice from billing details.','根据订单和账单信息创建发票。','开票|开具发票|生成发票|创建电子发票|新建发票|根据订单开具电子发票|开一张发票|生成电子发票|开发票|issue an invoice|generate invoice|create electronic invoice|invoice creation|create invoice from order'],
+ ['Create Credit Note','Invoice ID → Credit note','Issues a credit note against an existing invoice.','开具贷项通知单，冲减已开票金额。','红冲|红字发票|冲销发票|开具贷项通知单|退款冲减|冲抵金额|贷项|credit note|credit memo|reverse invoice|refund invoice|issue a credit note'],
+ ['XML to JSON','XML → JSON','Converts XML for a downstream API that accepts JSON.','把上游 XML 转成下游接口接受的 JSON，可解决示例中的格式冲突。','xml|json|xml转json|把xml转换成json|把xml发票转换成json格式|格式转换|转换格式|格式不兼容|解决格式冲突|接口格式不匹配|下游只接受json|convert xml to json|transform invoice format|format mismatch|incompatible formats|convert xml invoice into json']
+];
+function features(text){
+ const terms=text.toLowerCase().match(/[a-z0-9]+|[\u3400-\u9fff]+/g)||[];
+ const out=new Set();
+ for(const t of terms){
+  if(/^[a-z0-9]/.test(t)){if(!/^(the|an|a|to|i|my|can|you|via|by|for|please|from|and|is|of|with|in|how|do|customer|client)$/.test(t))out.add(t)}
+  else for(let n of [2,3])for(let i=0;i+n<=t.length;i++)out.add(t.slice(i,i+n));
+ }
+ return out;
+}
+const samples=capabilities.flatMap(([name,,,,phrases],id)=>[name,...phrases.split('|')].map(t=>({id,x:features(t)})));
+const df=new Map();
+for(const {x} of samples)for(const w of x)df.set(w,(df.get(w)||0)+1);
+function weight(w){return (1+Math.log((samples.length+1)/(1+(df.get(w)||0))))**2}
+function sum(x){return [...x].reduce((a,w)=>a+weight(w),0)}
+function discover(text){
+ const scores=new Map();
+ for(const part of text.toLowerCase().split(/[,，。;；、]|然后|再将|并且|之后|接着|并|再|\b(?:and|then)\b/)){
+  if(/json\s*(?:转换为|转成|转为|转换成|转|to|into|→|->)\s*xml/.test(part))continue;
+  const q=features(part);
+  if(!q.size)continue;
+  let winner=-1,best=0.28;
+  for(const {id,x} of samples){
+   const common=[...x].filter(w=>q.has(w));
+   if(!common.some(w=>!['invoice','invoices','发票','客户','检查','发送','通过','生成','创建','电子','数据','是否','格式','create','check','send','number'].includes(w)) && common.length<2)continue;
+   const score=sum(common)/Math.sqrt(sum(x)*sum(q));
+   if(score>best){best=score;winner=id}
+  }
+  if(winner>=0)scores.set(winner,best);
+ }
+ for(const [id,[name]] of capabilities.entries())if(name.toLowerCase().includes(text.trim().toLowerCase()))scores.set(id,1);
+ return [...scores.keys()].slice(0,7);
+}
+const box=document.getElementById('discovery'), query=document.getElementById('request'), results=document.getElementById('matches');
+const palette=document.querySelectorAll('#palList .pnode');
+function openSearch(text=''){
+ box.hidden=false;
+ query.value=text;
+ findApis();
+ query.focus();
+}
+function findApis(){
+ const t=query.value.trim(), zh=/[\u3400-\u9fff]/.test(t);
+ results.replaceChildren();
+ if(!t)return;
+ const ids=discover(t);
+ if(!ids.length){results.textContent=zh?'未找到匹配的示例接口。试试“税号校验”或“发票查重”。':'No matching demo API. Try “validate tax ID” or “duplicate invoice”.';return}
+ ids.forEach(id=>{
+  const [name,format,en,cn]=capabilities[id];
+  const row=document.createElement('div');
+  row.className='hit';
+  const label=document.createElement('div'), title=document.createElement('strong'), reason=document.createElement('div'), action=document.createElement('button');
+  title.textContent=name+' · '+format;
+  reason.textContent=(zh?'推荐原因 · ':'Why this API · ')+(zh?cn:en);
+  label.append(title,reason);
+  action.className='btn btn-ghost';
+  action.textContent=zh?'在构建器中查看 →':'View in Builder →';
+  action.onclick=()=>{go('pg-bpbuilder','AI Search','View matching API');filterPalette(name);document.getElementById('builderQuery').focus()};
+  row.append(label,action);results.append(row);
+ });
+}
+function filterPalette(text){
+ const input=document.getElementById('builderQuery');input.value=text;
+ const ids=text.trim()?discover(text):capabilities.map((_,i)=>i);
+ palette.forEach((node,i)=>node.style.display=ids.includes(i)?'':'none');
+ document.querySelectorAll('#palList .pcat').forEach((h,i)=>h.hidden=!ids.some(x=>(x<2?0:x<4?1:2)===i));
+ const info=document.getElementById('builderInfo');
+ info.textContent=text.trim()?(ids.length?ids.map(i=>capabilities[i][1]).join(' · '):'No matching API · 未找到匹配接口'):'Try “check duplicate invoices” or “发票查重”';
+}
+function showApi(id){
+ const [name,format,en,cn]=capabilities[id];
+ const modal=document.getElementById('apiPreview');
+ modal.querySelector('h3').textContent=name;
+ modal.querySelector('strong').textContent=format;
+ modal.querySelector('p').textContent=en+' '+cn;
+ modal.showModal();
+}
+palette.forEach((item,i)=>item.querySelector('.view').onclick=()=>i===2?go('pg-detail','BP Builder','Email API details'):showApi(i));
+if(new URLSearchParams(location.search).get('search')==='1')openSearch('先校验税号，再通过邮件发送发票');
 </script>
 </body>
 </html>
