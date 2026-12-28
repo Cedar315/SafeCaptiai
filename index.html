@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeCaptiai · Business API Ecosystem</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "PingFang SC", "Segoe UI", "Microsoft YaHei", sans-serif; background: linear-gradient(180deg, #EEF1F7 0%, #E6EAF3 100%); background-attachment: fixed; color: #1A1B1C; }
+  @media(max-width:960px){.browser:not(#pg-login){overflow-x:auto}.navbar,.content{min-width:1000px}.trail .note,.topbar .sub{display:none}.login-card{max-width:100%}}
+  .topbar { position: sticky; top: 0; z-index: 50; background: linear-gradient(90deg, #FDFEFF, #F6F9FD); border-bottom: 1px solid #E2E6EE; box-shadow: 0 1px 0 rgba(20,30,60,.03), 0 6px 18px rgba(30,50,90,.05); padding: 10px 18px; display: flex; align-items: center; gap: 14px; }
+  .topbar .title { font-weight: 700; font-size: 15px; color: #2F6FED; }
+  .topbar .sub { font-size: 12px; color: #8A93A5; }
+  .reset { margin-left: auto; border: 1px solid #D7DDE8; background: #FFF; padding: 6px 12px; border-radius: 6px; font-size: 12px; color: #5A6478; cursor: pointer; }
+  .reset:hover { border-color: #2F6FED; color: #2F6FED; }
+  .trail { background: linear-gradient(90deg, #F5F8FF, #FAFBFD); border-bottom: 1px solid #E8ECF4; padding: 7px 18px; font-size: 12.5px; color: #5A6478; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .trail .crumb { background: #EAF0FE; color: #2F6FED; padding: 2px 9px; border-radius: 20px; font-weight: 500; }
+  .trail .sep { color: #B7BFCF; }
+  .trail .note { margin-left: auto; color: #98A1B5; font-size: 12px; }
+
+  #stage { padding: 22px 18px 60px; display: flex; justify-content: center; }
+  .browser { display: none; width: 1020px; max-width: 100%; background: #FFFFFF; border-radius: 16px; border: 1px solid #E4E9F2; box-shadow: 0 18px 46px rgba(30,50,90,.14), 0 2px 6px rgba(30,50,90,.05); overflow: hidden; }
+  .browser.active { display: block; animation: fadeIn .28s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .browser-bar { display: flex; align-items: center; gap: 8px; background: linear-gradient(180deg, #F8FAFD, #F0F4FA); border-bottom: 1px solid #E7EBF3; padding: 9px 14px; }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+  .dots i:nth-child(1){ background:#FF5F57;} .dots i:nth-child(2){ background:#FEBC2E;} .dots i:nth-child(3){ background:#28C840;}
+  .browser-bar .addr { flex: 1; background: #FFFFFF; border: 1px solid #E3E7F0; border-radius: 7px; padding: 4px 12px; font-size: 12px; color: #9AA1AF; max-width: 480px; }
+  .browser-bar .pagetag { font-size: 12px; color: #5A6478; font-weight: 600; }
+
+  .navbar { display: flex; align-items: center; gap: 4px; background: #FFFFFF; border-bottom: 1px solid #E7EBF3; box-shadow: 0 1px 0 rgba(20,30,60,.02); padding: 0 18px; height: 52px; }
+  .navbar .logo { font-weight: 800; font-size: 16px; color: #2F6FED; margin-right: 16px; display: flex; align-items: center; gap: 8px; letter-spacing: .2px; }
+  .navbar .logodot { width: 20px; height: 20px; border-radius: 6px; background: linear-gradient(135deg, #2F6FED 0%, #7B61D2 100%); box-shadow: 0 3px 8px rgba(47,111,237,.35); flex-shrink: 0; }
+  .navbar .navitem { padding: 7px 12px; border-radius: 8px; font-size: 13.5px; color: #4A5468; cursor: pointer; position: relative; transition: background .12s, color .12s; }
+  .navbar .navitem:hover { background: #F0F4FC; }
+  .navbar .navitem.active { background: #EAF0FE; color: #2F6FED; font-weight: 600; }
+  .navbar .spacer { flex: 1; }
+  .navbar .user { font-size: 12.5px; color: #5A6478; display: flex; align-items: center; gap: 7px; }
+  .navbar .avatar { width: 26px; height: 26px; border-radius: 50%; background: #2F6FED; color: #FFF; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; }
+  .navbar .role { background: #F1F3F8; color: #5A6478; border-radius: 20px; padding: 2px 9px; font-size: 11px; }
+  .bell { position: relative; cursor: pointer; font-size: 17px; color: #4A5468; padding: 4px 7px; border-radius: 7px; }
+  .bell:hover { background: #F0F4FC; }
+  .bell .dot { position: absolute; top: 1px; right: 3px; width: 9px; height: 9px; background: #E5484D; border-radius: 50%; border: 2px solid #FFF; }
+
+  .content { padding: 16px 18px; min-height: 520px; }
+  .toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+  .searchbox { flex: 0 1 340px; border: 1px solid #D7DDE8; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #9AA1AF; background: #FAFBFC; }
+  .btn { border: none; border-radius: 8px; padding: 8px 15px; font-size: 13px; cursor: pointer; font-weight: 600; transition: background .15s, box-shadow .15s, transform .06s; }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: #2F6FED; color: #FFF; box-shadow: 0 4px 12px rgba(47,111,237,.22); }
+  .btn-primary:hover { background: #265FD6; box-shadow: 0 6px 16px rgba(47,111,237,.30); }
+  .btn-ghost { background: #F1F3F8; color: #4A5468; border: 1px solid #E3E7F0; }
+  .btn-ghost:hover { background: #E9EDF5; }
+  .btn-green { background: #22A06B; color: #FFF; }
+  .btn-green:hover { background: #1B8C5C; }
+  .btn-danger { background: #D64545; color: #FFF; }
+  .btn-danger:hover { background: #BB3838; }
+  .btn[disabled] { background: #E4E8F0; color: #A6AEC0; cursor: not-allowed; }
+  .filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .chip { border: 1px solid #D9DFEA; background: #FFF; color: #5A6478; border-radius: 20px; padding: 4px 12px; font-size: 12px; cursor: pointer; transition: all .12s; }
+  .chip:hover { border-color: #B9CDF6; color: #2F6FED; }
+  .chip.on { background: #EAF0FE; border-color: #2F6FED; color: #2F6FED; font-weight: 600; }
+  .cardgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+  .apicard { border: 1px solid #E4E8F0; border-radius: 11px; padding: 12px 14px; cursor: pointer; background: #FFF; transition: box-shadow .15s, transform .15s, border-color .15s; }
+  .apicard:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(30,60,120,.12); border-color: #B9CDF6; }
+  .apicard .row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .apicard .name { font-weight: 700; font-size: 14px; }
+  .apicard .cat { font-size: 11px; color: #2F6FED; background: #EAF0FE; border-radius: 5px; padding: 2px 7px; flex-shrink: 0; }
+  .apicard .desc { font-size: 12.5px; color: #6A7489; margin-top: 6px; line-height: 1.5; }
+  .apicard .meta { font-size: 11px; color: #9AA1AF; margin-top: 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .badge { display: inline-block; border-radius: 20px; padding: 2px 9px; font-size: 11px; font-weight: 600; }
+  .badge.pub { background: #E6F6EC; color: #1B8C5C; }
+  .badge.draft { background: #FFF4E0; color: #B87A12; }
+  .badge.dep { background: #EEF0F4; color: #7A8294; }
+  .badge.pend { background: #FFF4E0; color: #B87A12; }
+  .badge.ver { background: #E6F6EC; color: #1B8C5C; }
+  .badge.rej { background: #FCEBEA; color: #C73B3B; }
+  .badge.unread { background: #E5484D; color: #FFF; }
+  .badge.unav { background: #F0F1F4; color: #8A93A5; }
+  .badge.priv { background: #EEF0F4; color: #6A7489; }
+
+  .empty { text-align: center; color: #98A1B5; padding: 60px 0; font-size: 13px; }
+  .cols { display: flex; gap: 14px; }
+  .col-side { width: 200px; flex-shrink: 0; }
+  .col-main { flex: 1; min-width: 0; }
+  .sidegroup { margin-bottom: 14px; }
+  .sidegroup .stitle { font-size: 12px; font-weight: 700; color: #6A7489; margin-bottom: 7px; }
+  .sidegroup .opt { font-size: 12.5px; color: #4A5468; padding: 5px 8px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; }
+  .sidegroup .opt:hover { background: #F0F4FC; }
+  .sidegroup .opt.on { background: #EAF0FE; color: #2F6FED; font-weight: 600; }
+  .sidegroup .cnt { color: #B0B8C8; font-size: 11px; }
+
+  .section-title { font-size: 13px; font-weight: 700; color: #1A1B1C; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .section-title .hint { font-weight: 400; color: #98A1B5; font-size: 11.5px; }
+  .processlist { border: 1px solid #E4E8F0; border-radius: 10px; margin-bottom: 16px; overflow: hidden; }
+  .processrow { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: 1px solid #F0F2F7; font-size: 13px; }
+  .processrow:last-child { border-bottom: none; }
+  .processrow:hover { background: #F8FAFD; }
+  .processrow .pn { font-weight: 600; flex: 1; min-width: 0; cursor: pointer; color: #2F6FED; }
+  .processrow .pn:hover { text-decoration: underline; }
+  .processrow .pm { color: #8A93A5; font-size: 12px; }
+
+  .b3 { display: flex; gap: 12px; }
+  .palette { width: 250px; flex-shrink: 0; border: 1px solid #E4E8F0; border-radius: 10px; padding: 10px; background: #FBFCFE; }
+  .palette .disc { background: #FFF; border: 1px solid #D9E4F7; border-radius: 8px; padding: 8px; margin-bottom: 10px; }
+  .palette .disc input { width: 100%; border: 1px solid #D9DFEA; border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+  .palette .pcat { font-size: 12px; font-weight: 700; color: #6A7489; margin: 8px 2px 6px; }
+  .palette .pnode { font-size: 12px; background: #FFF; border: 1px solid #DFE5F0; border-radius: 7px; padding: 7px 9px; margin-bottom: 6px; cursor: grab; color: #3D4659; display: flex; align-items: center; gap: 7px; }
+  .palette .pnode:hover { border-color: #B9CDF6; box-shadow: 0 2px 8px rgba(30,60,120,.08); }
+  .palette .pnode .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .palette .pnode .grow { flex: 1; min-width: 0; }
+  .palette .pnode .view { cursor: pointer; color: #2F6FED; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .canvas { flex: 1; min-height: 430px; background: linear-gradient(#F4F6FA 1px, transparent 1px), linear-gradient(90deg, #F4F6FA 1px, transparent 1px), #FAFBFD; background-size: 22px 22px; border: 1px solid #E4E8F0; border-radius: 10px; position: relative; }
+  .cnode { position: absolute; background: #FFF; border: 1.5px solid #C9D6F0; border-radius: 10px; padding: 8px 11px; font-size: 12px; width: 152px; box-shadow: 0 2px 6px rgba(30,60,120,.06); cursor: pointer; transition: box-shadow .12s, transform .12s; }
+  .cnode:hover { box-shadow: 0 6px 14px rgba(30,60,120,.12); transform: translateY(-1px); }
+  .cnode .t { font-weight: 700; color: #2F6FED; font-size: 12.5px; }
+  .cnode .s { color: #8A93A5; font-size: 11px; margin-top: 2px; }
+  .cnode.bad { border-color: #F0A6A0; }
+  .props { width: 230px; flex-shrink: 0; border: 1px solid #E4E8F0; border-radius: 10px; padding: 12px; background: #FBFCFE; }
+  .props .pt { font-size: 12px; font-weight: 700; color: #6A7489; margin-bottom: 8px; }
+  .props .fld { font-size: 12px; color: #4A5468; margin-bottom: 9px; }
+  .props .fld label { display: block; color: #8A93A5; font-size: 11px; margin-bottom: 3px; }
+  .props .inp { width: 100%; border: 1px solid #D9DFEA; border-radius: 6px; padding: 6px 8px; font-size: 12px; }
+
+  .steps { display: flex; gap: 6px; align-items: center; margin-bottom: 16px; }
+  .step { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #8A93A5; }
+  .step .num { width: 22px; height: 22px; border-radius: 50%; background: #E7EBF3; color: #7A8294; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+  .step.done .num { background: #2F6FED; color: #FFF; }
+  .step.done { color: #2F6FED; font-weight: 600; }
+  .step.active { color: #1A1B1C; font-weight: 700; }
+  .step.active .num { background: #2F6FED; color: #FFF; }
+  .stepbar { flex: 0 0 34px; height: 2px; background: #E7EBF3; border-radius: 2px; }
+  .dropzone { border: 2px dashed #C9D6F0; border-radius: 10px; padding: 30px; text-align: center; color: #5A6478; font-size: 13px; background: #F7FAFF; cursor: pointer; }
+  .dropzone .big { font-size: 14px; font-weight: 600; color: #2F6FED; margin-top: 6px; }
+  .vcheck { font-size: 12.5px; border: 1px solid #E7E3F0; border-radius: 9px; padding: 10px 12px; margin-top: 10px; }
+
+  .login-wrap { min-height: 560px; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #EEF3FE 0%, #E7EDFB 100%); border-radius: 0 0 14px 14px; }
+  .login-card { width: 380px; background: #FFF; border-radius: 16px; box-shadow: 0 20px 50px rgba(40,70,140,.16), 0 2px 6px rgba(40,70,140,.05); padding: 34px 32px; }
+  .login-card h1 { font-size: 21px; margin-bottom: 4px; }
+  .login-card .sub { font-size: 13px; color: #8A93A5; margin-bottom: 22px; }
+  .login-card input { width: 100%; border: 1px solid #D9DFEA; border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+  .login-card .btn { width: 100%; padding: 11px; font-size: 14px; }
+
+  .detail-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .backlink { color: #2F6FED; font-size: 13px; cursor: pointer; font-weight: 600; }
+  .detail-head h2 { font-size: 19px; }
+  .kvtable { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-bottom: 14px; }
+  .kvtable th, .kvtable td { border: 1px solid #E7EBF3; padding: 8px 12px; text-align: left; vertical-align: top; }
+  .kvtable th { background: #F7F9FC; color: #5A6478; font-weight: 600; width: 200px; }
+
+  .inbox-list { border: 1px solid #E4E8F0; border-radius: 10px; overflow: hidden; }
+  .inbox-row { display: flex; gap: 12px; padding: 13px 15px; border-bottom: 1px solid #F0F2F7; cursor: pointer; align-items: flex-start; }
+  .inbox-row:last-child { border-bottom: none; }
+  .inbox-row:hover { background: #F8FAFD; }
+  .inbox-row .ic { width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .inbox-row .body { flex: 1; min-width: 0; }
+  .inbox-row .t { font-size: 13.5px; font-weight: 600; }
+  .inbox-row .d { font-size: 12px; color: #6A7489; margin-top: 3px; line-height: 1.5; }
+  .inbox-row .time { font-size: 11px; color: #B0B8C8; flex-shrink: 0; }
+
+  .flow-canvas { flex: 1; min-height: 330px; background: linear-gradient(#F4F6FA 1px, transparent 1px), linear-gradient(90deg, #F4F6FA 1px, transparent 1px), #FAFBFD; background-size: 22px 22px; border: 1px solid #E4E8F0; border-radius: 10px; position: relative; }
+  .meta-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; font-size: 12.5px; color: #5A6478; }
+  .meta-row .m { background: #F4F6FA; border: 1px solid #E7EBF3; border-radius: 8px; padding: 6px 11px; }
+  .meta-row .m b { color: #1A1B1C; }
+
+  #toast { position: fixed; top: 74px; left: 50%; transform: translateX(-50%); background: #2A3448; color: #FFF; padding: 10px 18px; border-radius: 9px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.22); opacity: 0; transition: opacity .25s, transform .25s; z-index: 100; pointer-events: none; max-width: 76%; text-align: center; }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(4px); }
+  #toast b { color: #7FB3FF; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="title">SafeCaptiai · Business API Ecosystem</div>
+  <div class="sub">Interactive prototype · Process approval · Inbox notifications · Publish management</div>
+  <button class="reset" onclick="resetAll()">↺ Reset</button>
+</div>
+
+<div class="trail">Path: <span id="trailBox"><span class="crumb">Login</span></span><span class="note">Click elements to navigate; open a pending process to view the full flow before approving; results are pushed to the inbox</span></div>
+
+<!-- ================= Interactive preview ================= -->
+<div id="stage">
+
+  <!-- Login -->
+  <div class="browser active" id="pg-login">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><span class="addr">app.example.com/login</span><span class="pagetag">Sign In</span></div>
+    <div class="login-wrap">
+      <div class="login-card">
+        <h1>Sign In</h1>
+        <div class="sub">Business API Ecosystem · Demo · No credentials needed</div>
+        <input readonly type="text" value="analyst@example.com" placeholder="Username / Email">
+        <input readonly type="text" value="••••••••" placeholder="Password">
+        <div style="font-size:12px;color:#8A93A5;margin-bottom:14px;">Login role (demo): <select style="border:1px solid #D9DFEA;border-radius:6px;padding:4px 8px;font-size:12px;"><option>Business Analyst</option><option>Platform Administrator</option></select></div>
+        <button class="btn btn-primary" onclick="go('pg-repository','Login','Sign-in successful → default home')">Sign In</button>
+        <div style="text-align:center;margin-top:14px;font-size:12px;color:#98A1B5">You will land on the default home: Repository</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Repository (with clickable pending processes) -->
+  <div class="browser" id="pg-repository">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><span class="addr">app.example.com/repository</span><span class="pagetag">Repository · Default home</span></div>
+    <div class="navbar">
+      <div class="logo"><span class="logodot"></span>API e-invoice Ecosystem</div>
+      <div class="navitem active" onclick="toast('Top nav: switched to Repository')">Repository</div>
+      <div class="navitem" onclick="go('pg-bpbuilder','Repository','Top nav → BP Builder')">BP Builder</div>
+      <div class="navitem" onclick="go('pg-publisher','Repository','Top nav → Publisher')">Publisher</div>
+      <div class="spacer"></div>
+      <div class="bell" onclick="go('pg-inbox','Repository','Open inbox')">🔔<span class="dot" id="bellDot"></span></div>
+      <div class="user"><span class="avatar">A</span> Alex <span class="role" id="roleTag">Analyst</span></div>
+    </div>
+    <div class="content">
+      <div class="toolbar">
+        <div class="searchbox">🔍 Search API name / keywords…</div>
+        <button class="btn btn-primary" onclick="addNewApi()">+ Add API</button>
+        <span style="margin-left:auto;font-size:12px;color:#98A1B5">60 simulated APIs · 2 pending processes</span>
+      </div>
+      <div style="background:#F4F6FA;border:1px solid #E8ECF4;border-radius:8px;padding:8px 12px;font-size:12px;color:#5A6478;margin-bottom:14px;">🔎 <b>Repository auto-detection</b>: APIs that fail the health check are automatically marked <b>Unavailable</b> and moved to the Unavailable category; unavailable APIs cannot be reused in BP Builder.</div>
+
+      <div class="section-title">⏳ Pending Approval <span class="hint">Click a process to view the full flow before approving · Approval notes are visible to the submitter</span></div>
+      <div class="processlist">
+        <div class="processrow">
+          <div class="pn" onclick="go('pg-flow-review','Repository','Click process name → view full process')">Invoice Dispatch Flow</div>
+          <span class="badge pend">Pending</span>
+          <span class="pm">Submitter: Alex · 3 nodes / 2 links · v0.1</span>
+          <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="go('pg-flow-review','Repository','Click View → process approval')">View</button>
+          <button class="btn btn-green" style="padding:6px 12px;font-size:12px;" onclick="approveProcess()">Approve</button>
+          <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;color:#C73B3B;" onclick="rejectProcess()">Reject</button>
+        </div>
+        <div class="processrow">
+          <div class="pn" onclick="go('pg-flow-review','Repository','Click process name → view full process')">Invoice Validation Flow</div>
+          <span class="badge pend">Pending</span>
+          <span class="pm">Submitter: Sam · 2 nodes / 1 link · v0.1</span>
+          <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="go('pg-flow-review','Repository','Click View → process approval')">View</button>
+          <button class="btn btn-green" style="padding:6px 12px;font-size:12px;" onclick="approveProcess()">Approve</button>
+          <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;color:#C73B3B;" onclick="rejectProcess()">Reject</button>
+        </div>
+      </div>
+
+      <div class="cols">
+        <div class="col-side">
+          <div class="sidegroup">
+            <div class="stitle">Category</div>
+            <div class="opt on"><span>VALIDATION</span><span class="cnt">18</span></div>
+            <div class="opt"><span>COMMUNICATION</span><span class="cnt">22</span></div>
+            <div class="opt"><span>TRANSFORMATION</span><span class="cnt">18</span></div>
+            <div class="opt"><span>UNAVAILABLE</span><span class="cnt">2</span></div>
+          </div>
+          <div class="sidegroup">
+            <div class="stitle">Status</div>
+            <div class="opt"><span>Published</span><span class="cnt">40</span></div>
+            <div class="opt on"><span>Draft</span><span class="cnt">13</span></div>
+            <div class="opt"><span>Unavailable</span><span class="cnt">2</span></div>
+            <div class="opt"><span>Deprecated</span><span class="cnt">5</span></div>
+          </div>
+        </div>
+        <div class="col-main">
+          <div class="filters">
+            <span class="chip on">All</span><span class="chip">Validation</span><span class="chip">Communication</span><span class="chip">Transformation</span>
+          </div>
+          <div class="cardgrid">
+            <div class="apicard" onclick="go('pg-detail','Repository','Click card → API details')">
+              <div class="row1"><span class="name">Create Invoice</span><span class="cat">TRANSFORMATION</span></div>
+              <div class="desc">Creates a new electronic invoice and writes it to the repository, returning an invoice number.</div>
+              <div class="meta"><span class="badge pub">Published</span><span>v1.2.0</span></div>
+            </div>
+            <div class="apicard" onclick="go('pg-detail','Repository','Click card → API details')">
+              <div class="row1"><span class="name">Send Invoice via Email</span><span class="cat">COMMUNICATION</span></div>
+              <div class="desc">Sends invoices to customers by email, with attachment format conversion.</div>
+              <div class="meta"><span class="badge pub">Published</span><span>v1.0.1</span></div>
+            </div>
+            <div class="apicard" onclick="go('pg-detail','Repository','Click card → API details')">
+              <div class="row1"><span class="name">Validate Tax Number</span><span class="cat">VALIDATION</span></div>
+              <div class="desc">Validates the format and legitimacy of the recipient's tax number.</div>
+              <div class="meta"><span class="badge draft">Draft</span><span>v0.9.0</span></div>
+            </div>
+            <div class="apicard" onclick="go('pg-detail','Repository','Click card → API details')">
+              <div class="row1"><span class="name">XML to JSON</span><span class="cat">TRANSFORMATION</span></div>
+              <div class="desc">Converts XML invoices to JSON for downstream processing.</div>
+              <div class="meta"><span class="badge pub">Published</span><span>v2.0.0</span></div>
+            </div>
+            <div class="apicard" onclick="toast('This API is Unavailable (invalid) — auto-detected by the repository health check; it cannot be reused in BP Builder')">
+              <div class="row1"><span class="name">Legacy EDI Gateway</span><span class="cat">UNAVAILABLE</span></div>
+              <div class="desc">Automatically detected as unavailable by the repository health check and moved to the Unavailable category (invalid).</div>
+              <div class="meta"><span class="badge unav">Unavailable</span><span>v0.3.0</span></div>
+            </div>
+            <div class="apicard" onclick="toast('Deprecated API — deactivated during editing and moved to the Deprecated category; it stays visible but is not recommended for reuse')">
+              <div class="row1"><span class="name">Legacy Tax Validator</span><span class="cat">VALIDATION</span></div>
+              <div class="desc">Deactivated by an admin during editing — automatically moved to the Deprecated category (no longer recommended for reuse).</div>
+              <div class="meta"><span class="badge dep">Deprecated</span><span>v0.6.0</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BP Builder (Discovery search + draggable API list) -->
+  <div class="browser" id="pg-bpbuilder">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><span class="addr">app.example.com/bp-builder</span><span class="pagetag">BP Builder · Flow Builder</span></div>
+    <div class="navbar">
+      <div class="logo"><span class="logodot"></span>API e-invoice Ecosystem</div>
+      <div class="navitem" onclick="go('pg-repository','BP Builder','Top nav → Repository')">Repository</div>
+      <div class="navitem active" onclick="toast('Top nav: switched to BP Builder')">BP Builder</div>
+      <div class="navitem" onclick="go('pg-publisher','BP Builder','Top nav → Publisher')">Publisher</div>
+      <div class="spacer"></div>
+      <div class="bell" onclick="go('pg-inbox','BP Builder','Open inbox')">🔔<span class="dot" id="bellDot3"></span></div>
+      <div class="user"><span class="avatar">A</span> Alex <span class="role">Analyst</span></div>
+    </div>
+    <div class="content">
+      <div class="toolbar">
+        <button class="btn btn-ghost" onclick="toast('Draft saved: the flow has been saved as Draft (continue editing in the Repository draft list)')">Save Draft</button>
+        <button class="btn btn-primary" onclick="submitValidation()">Submit for Validation</button>
+        <span style="margin-left:auto;font-size:12px;color:#98A1B5">Invoice Dispatch Flow · 3 nodes / 2 links · Status: <b id="bpStatus" style="color:#B87A12">Draft</b></span>
+      </div>
+      <div class="b3">
+        <div class="palette">
+          <div class="disc">
+            <div style="font-size:11.5px;font-weight:700;color:#2F6FED;margin-bottom:5px;">🔎 Discovery Search</div>
+            <input value="invoice" oninput="document.getElementById('palList').querySelectorAll('.pnode').forEach(function(n){n.style.display=n.textContent.indexOf(this.value)>-1?'':'none'}.bind(this))" placeholder="Search APIs to drag in…">
+            <div style="font-size:10.5px;color:#98A1B5;margin-top:4px;">Filters the API list below as you type</div>
+          </div>
+          <div id="palList">
+          <div class="pcat">VALIDATION</div>
+          <div class="pnode" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','Validate Tax Number')"><span class="dot" style="background:#2BB3A3"></span><span class="grow">Validate Tax Number</span><span class="view" onclick="event.stopPropagation();go('pg-detail','BP Builder','View API details (full metadata)')">Details</span></div>
+          <div class="pnode" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','Check Duplicate')"><span class="dot" style="background:#2BB3A3"></span><span class="grow">Check Duplicate</span><span class="view" onclick="event.stopPropagation();go('pg-detail','BP Builder','View API details (full metadata)')">Details</span></div>
+          <div class="pcat">COMMUNICATION</div>
+          <div class="pnode" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','Send Invoice via Email')"><span class="dot" style="background:#34A853"></span><span class="grow">Send Invoice via Email</span><span class="view" onclick="event.stopPropagation();go('pg-detail','BP Builder','View API details (full metadata)')">Details</span></div>
+          <div class="pnode" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','Send via EDI')"><span class="dot" style="background:#34A853"></span><span class="grow">Send via EDI</span><span class="view" onclick="event.stopPropagation();go('pg-detail','BP Builder','View API details (full metadata)')">Details</span></div>
+          <div class="pcat">TRANSFORMATION</div>
+          <div class="pnode" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','Create Invoice')"><span class="dot" style="background:#7B61D2"></span><span class="grow">Create Invoice</span><span class="view" onclick="event.stopPropagation();go('pg-detail','BP Builder','View API details (full metadata)')">Details</span></div>
+          <div class="pnode" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','Create Credit Note')"><span class="dot" style="background:#7B61D2"></span><span class="grow">Create Credit Note</span><span class="view" onclick="event.stopPropagation();go('pg-detail','BP Builder','View API details (full metadata)')">Details</span></div>
+          <div class="pnode" draggable="true" ondragstart="event.dataTransfer.setData('text/plain','XML to JSON')"><span class="dot" style="background:#7B61D2"></span><span class="grow">XML to JSON</span><span class="view" onclick="event.stopPropagation();go('pg-detail','BP Builder','View API details (full metadata)')">Details</span></div>
+          </div>
+          <div style="font-size:10.5px;color:#98A1B5;margin-top:6px;">✋ Drag APIs to the canvas on the right to build a flow</div>
+          <div style="font-size:10.5px;color:#98A1B5;margin-top:3px;">Unavailable (invalid) APIs are hidden — auto-detected by the Repository</div>
+        </div>
+        <div class="canvas" ondragover="event.preventDefault()" ondrop="event.preventDefault();toast('Demo preview · No changes saved')">
+          <div class="cnode" style="left:16px;top:26px;" onclick="toast('Node selected: editable in the properties panel')"><div class="t">Create Invoice</div><div class="s">TRANSFORMATION · Invoicing</div></div>
+          <div class="cnode" style="left:205px;top:150px;" onclick="toast('Node selected: editable in the properties panel')"><div class="t">Validate Tax Number</div><div class="s">VALIDATION · Tax check</div></div>
+          <div class="cnode bad" style="left:392px;top:56px;" onclick="toast('Compatibility warning: previous step outputs XML, but Send Invoice via Email expects JSON input (can force-link as a yellow warning)')"><div class="t">Send Invoice via Email</div><div class="s">COMMUNICATION · Red link = incompatible</div></div>
+          <svg style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;">
+            <polyline points="168,58 205,115 205,150" fill="none" stroke="#8FA8E0" stroke-width="2"/>
+            <polyline points="357,185 420,150 420,120 452,120 452,92" fill="none" stroke="#F0A6A0" stroke-width="2" stroke-dasharray="5,4"/>
+          </svg>
+        </div>
+        <div class="props">
+          <div class="pt">NODE PROPERTIES</div>
+          <div class="fld"><label>Node name</label><input class="inp" value="Send Invoice via Email"></div>
+          <div class="fld"><label>Type</label><input class="inp" value="Communication API"></div>
+          <div class="fld"><label>Capability</label><input class="inp" value="Invoice Delivery"></div>
+          <div class="fld"><label>Description</label><input class="inp" value="Sends invoices to customers by email"></div>
+          <div class="pt" style="margin-top:12px;">FLOW INFO</div>
+          <div style="font-size:12px;color:#4A5468;">Nodes 3 · Links 2<br>1 incompatible link (red)</div>
+          <div class="pt" style="margin-top:12px;">Flow status</div>
+          <div style="font-size:12px;color:#4A5468;">Draft → Submit for Validation → Pending<br>Reusable once approved</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Publisher (Verified list + promote + upload new API) -->
+  <div class="browser" id="pg-publisher">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><span class="addr">app.example.com/publisher</span><span class="pagetag">Publisher</span></div>
+    <div class="navbar">
+      <div class="logo"><span class="logodot"></span>API e-invoice Ecosystem</div>
+      <div class="navitem" onclick="go('pg-repository','Publisher','Top nav → Repository')">Repository</div>
+      <div class="navitem" onclick="go('pg-bpbuilder','Publisher','Top nav → BP Builder')">BP Builder</div>
+      <div class="navitem active" onclick="toast('Top nav: switched to Publisher')">Publisher</div>
+      <div class="spacer"></div>
+      <div class="bell" onclick="go('pg-inbox','Publisher','Open inbox')">🔔<span class="dot" id="bellDot4"></span></div>
+      <div class="user"><span class="avatar">A</span> Alex <span class="role">Admin</span></div>
+    </div>
+    <div class="content">
+      <div class="toolbar">
+        <div class="section-title" style="margin:0;font-size:14px;">✅ Verified APIs (Pending Publication) <span class="hint">Approved APIs are listed here · Reviewers can promote directly; unpromoted APIs stay in the list (Pending)</span></div>
+        <span style="margin-left:auto"></span>
+        <button class="btn btn-primary" onclick="uploadNew()">＋ Upload New API</button>
+      </div>
+      <div id="pubUpload" style="display:none;border:1px solid #E4E8F0;border-radius:10px;padding:16px;margin-bottom:16px;background:#FBFCFE;">
+        <div class="steps">
+          <div class="step active"><span class="num">1</span>Upload</div><div class="stepbar"></div>
+          <div class="step"><span class="num">2</span>Details</div><div class="stepbar"></div>
+          <div class="step"><span class="num">3</span>Validate &amp; Submit</div>
+        </div>
+        <div class="dropzone">
+          <div>Drag an OpenAPI file here, or <b style="color:#2F6FED">click to choose a file</b></div>
+          <div class="big">openapi-credit-note.yaml parsed ✓</div>
+          <div style="margin-top:6px;font-size:11.5px;color:#98A1B5">Supports YAML / JSON · fill in details after parsing, then submit for approval</div>
+        </div>
+        <div style="margin-top:14px;border-top:1px solid #E7EBF3;padding-top:12px;font-size:12.5px;color:#4A5468;">
+          <b>Visibility (Step 2 · Details):</b>
+          <div style="margin-top:8px;display:flex;gap:18px;flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="vis" checked> <b>Public</b> — visible &amp; reusable by all accounts in the Repository</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="vis"> <b>Private</b> — visible &amp; reusable only by this account</label>
+          </div>
+          <div style="font-size:11px;color:#98A1B5;margin-top:6px;">Public APIs appear in the Repository for all accounts; Private APIs are only visible to and usable by the owning account.</div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:10px;justify-content:flex-end;">
+          <button class="btn btn-ghost" onclick="uploadNew()">Cancel</button>
+          <button class="btn btn-primary" onclick="toast('New API submitted for approval → once approved it will appear in this list (Pending)')">Submit for Approval</button>
+        </div>
+      </div>
+      <div id="pubEdit" style="display:none;border:1px solid #E4E8F0;border-radius:10px;padding:16px;margin-bottom:16px;background:#FBFCFE;">
+        <div style="font-size:13px;font-weight:700;color:#2A3448;margin-bottom:4px;">✏️ Edit API / New Version</div>
+        <div style="font-size:11.5px;color:#8A93A5;margin-bottom:12px;">Editing <b id="editApiName">Send Invoice via Email</b> — save a new version or edit metadata; deactivating automatically moves the API to the <b>Deprecated</b> category.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;">
+          <label>API name<input value="Send Invoice via Email" style="width:100%;border:1px solid #D9DFEA;border-radius:6px;padding:6px 8px;margin-top:4px;box-sizing:border-box;font-size:12px;"></label>
+          <label>Version<input value="v1.1.0" style="width:100%;border:1px solid #D9DFEA;border-radius:6px;padding:6px 8px;margin-top:4px;box-sizing:border-box;font-size:12px;"></label>
+          <label>Category<select style="width:100%;border:1px solid #D9DFEA;border-radius:6px;padding:6px 8px;margin-top:4px;box-sizing:border-box;font-size:12px;"><option>VALIDATION</option><option selected>COMMUNICATION</option><option>TRANSFORMATION</option></select></label>
+          <label>Endpoint<input value="POST /v1/invoices/{id}/send" style="width:100%;border:1px solid #D9DFEA;border-radius:6px;padding:6px 8px;margin-top:4px;box-sizing:border-box;font-size:12px;"></label>
+        </div>
+        <label style="display:block;margin-top:10px;font-size:12px;">Summary<textarea style="width:100%;border:1px solid #D9DFEA;border-radius:6px;padding:6px 8px;margin-top:4px;box-sizing:border-box;font-size:12px;min-height:44px;resize:vertical;">Sends invoices to customers by email, with attachment format conversion.</textarea></label>
+        <div style="margin-top:12px;font-size:12.5px;color:#4A5468;border-top:1px solid #E7EBF3;padding-top:12px;">
+          <b>Status:</b>
+          <label style="margin-left:10px;cursor:pointer;"><input type="radio" name="apiStatus" checked onchange="toast('API stays Active in the Repository')"> Active</label>
+          <label style="margin-left:14px;cursor:pointer;"><input type="radio" name="apiStatus" value="Deprecated" onchange="setApiStatus()"> Deprecated</label>
+          <span style="font-size:11px;color:#98A1B5;margin-left:10px;">Deactivating auto-moves this API to the Deprecated category in the Repository.</span>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:10px;justify-content:flex-end;">
+          <button class="btn btn-ghost" onclick="closeEdit()">Cancel</button>
+          <button class="btn btn-primary" onclick="saveApi()">Save Changes</button>
+        </div>
+      </div>
+      <div class="cardgrid">
+        <div class="apicard">
+          <div class="row1"><span class="name">Send Invoice via Email</span><span class="cat">COMMUNICATION</span></div>
+          <div class="desc">Sends invoices to customers by email, with attachment format conversion.</div>
+          <div class="meta"><span class="badge ver">Verified</span><span class="badge pend">Pending</span><span class="badge pub">Public</span><span>v1.0.1</span></div>
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button class="btn btn-green" style="padding:6px 12px;font-size:12px;" onclick="promote('Send Invoice via Email')">Promote to Publish</button>
+            <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="go('pg-detail','Publisher','View API details')">View</button>
+          </div>
+        </div>
+        <div class="apicard">
+          <div class="row1"><span class="name">Send Invoice via EDI</span><span class="cat">COMMUNICATION</span></div>
+          <div class="desc">Transfers structured invoice data to customers over EDI.</div>
+          <div class="meta"><span class="badge ver">Verified</span><span class="badge pend">Pending</span><span class="badge priv">Private</span><span>v0.8.0</span></div>
+          <div style="margin-top:10px;display:flex;gap:8px;">
+            <button class="btn btn-green" style="padding:6px 12px;font-size:12px;" onclick="promote('Send Invoice via EDI')">Promote to Publish</button>
+            <button class="btn btn-ghost" style="padding:6px 12px;font-size:12px;" onclick="go('pg-detail','Publisher','View API details')">View</button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:14px;font-size:12px;color:#98A1B5;">Note: unpromoted APIs stay in this list (Pending); after promotion they enter the Published status in the Repository.</div>
+    </div>
+  </div>
+
+  <!-- API Details (overview with full metadata fields) -->
+  <div class="browser" id="pg-detail">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><span class="addr">app.example.com/repository/apis/send-invoice</span><span class="pagetag">API Details</span></div>
+    <div class="navbar">
+      <div class="logo"><span class="logodot"></span>API e-invoice Ecosystem</div>
+      <div class="navitem active" onclick="go('pg-repository','API Details','Back → Repository')">Repository</div>
+      <div class="navitem" onclick="go('pg-bpbuilder','API Details','Top nav → BP Builder')">BP Builder</div>
+      <div class="navitem" onclick="go('pg-publisher','API Details','Top nav → Publisher')">Publisher</div>
+      <div class="spacer"></div>
+      <div class="bell" onclick="go('pg-inbox','API Details','Open inbox')">🔔<span class="dot" id="bellDot5"></span></div>
+      <div class="user"><span class="avatar">A</span> Alex <span class="role">Analyst</span></div>
+    </div>
+    <div class="content">
+      <div class="detail-head">
+        <span class="backlink" onclick="backDetail()">← Back to <span id="backLabel">Repository</span></span>
+        <h2>Send Invoice via Email</h2>
+        <span class="badge pub">Published</span>
+        <span style="font-size:12px;color:#8A93A5">v1.0.1 · COMMUNICATION</span>
+        <span style="margin-left:auto"><button class="btn btn-primary" onclick="editApi()">New Version / Edit</button></span>
+      </div>
+      <div class="cols">
+        <div class="col-main">
+          <div class="filters"><span class="chip on">Overview</span><span class="chip">OpenAPI Spec</span><span class="chip">Version History</span><span class="chip">Docs</span></div>
+          <div class="section-title">API Overview · Full Metadata (existing fields from the API Collection)</div>
+          <table class="kvtable">
+            <tr><th>ID (unique identifier)</th><td>demo-email-001</td></tr>
+            <tr><th>API Name (api_name)</th><td>Send Invoice via Email</td></tr>
+            <tr><th>Description (description)</th><td>Sends invoices to customers by email, with attachment format conversion.</td></tr>
+            <tr><th>Category (category)</th><td><span class="cat" style="background:#EAF0FE;color:#2F6FED;border-radius:5px;padding:2px 7px;">COMMUNICATION</span></td></tr>
+            <tr><th>Provider (company_name)</th><td>Demo Cloud Ltd.</td></tr>
+            <tr><th>Endpoint (api_endpoint)</th><td>POST /v1/invoices/{id}/send</td></tr>
+            <tr><th>Input Formats (input_formats)</th><td>JSON</td></tr>
+            <tr><th>Output Formats (output_formats)</th><td>JSON, PDF</td></tr>
+            <tr><th>Client Types (client_types)</th><td>REST</td></tr>
+            <tr><th>Authentication (authentication_method)</th><td>OAuth2</td></tr>
+            <tr><th>Website (website_url)</th><td>https://demo.example.com</td></tr>
+            <tr><th>Documentation (documentation_url)</th><td>https://demo.example.com/docs/send-email</td></tr>
+            <tr><th>Instructions (instructions)</th><td>Register an app to obtain OAuth2 credentials, call /oauth2/token for an access token, then call the API with a Bearer token.</td></tr>
+            <tr><th>Business Rules (business_rules)</th><td>Invoice creation and validation must complete before sending; attachment size limit is 10MB.</td></tr>
+            <tr><th>Network (network)</th><td>—</td></tr>
+            <tr><th>Active (is_active)</th><td>true</td></tr>
+            <tr><th>Created At (created_at)</th><td>2025-10-01 09:00:00</td></tr>
+            <tr><th>Updated At (updated_at)</th><td>2026-01-16 15:00:00</td></tr>
+          </table>
+        </div>
+        <div class="col-side" style="width:260px;">
+          <div class="vcheck">
+            <div style="font-weight:700;margin-bottom:6px;">Related Capability</div>
+            <div style="font-size:12.5px;color:#4A5468;margin-bottom:10px;">Invoice Delivery<br><span style="color:#8A93A5;font-size:11.5px">APIs in the BP Builder drag list can be opened via "Details"</span></div>
+            <div style="font-weight:700;margin-bottom:4px;">Versions</div>
+            <div style="font-size:12px;color:#4A5468;">v1.0.1 (current)<br>v1.0.0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Process Approval (view full flow then approve) -->
+  <div class="browser" id="pg-flow-review">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><span class="addr">app.example.com/repository/pending/invoice-dispatch</span><span class="pagetag">Process Approval</span></div>
+    <div class="navbar">
+      <div class="logo"><span class="logodot"></span>API e-invoice Ecosystem</div>
+      <div class="navitem active" onclick="go('pg-repository','Process Approval','Back → Repository')">Repository</div>
+      <div class="navitem" onclick="go('pg-bpbuilder','Process Approval','Top nav → BP Builder')">BP Builder</div>
+      <div class="navitem" onclick="go('pg-publisher','Process Approval','Top nav → Publisher')">Publisher</div>
+      <div class="spacer"></div>
+      <div class="bell" onclick="go('pg-inbox','Process Approval','Open inbox')">🔔<span class="dot" id="bellDot7"></span></div>
+      <div class="user"><span class="avatar">A</span> Alex <span class="role">Admin</span></div>
+    </div>
+    <div class="content">
+      <div class="detail-head">
+        <span class="backlink" onclick="go('pg-repository','Process Approval','Back → Repository')">← Back to Repository</span>
+        <h2>Invoice Dispatch Flow</h2>
+        <span class="badge pend">Pending</span>
+        <span style="font-size:12px;color:#8A93A5">Flow v0.1 · Submitted from BP Builder</span>
+      </div>
+      <div class="meta-row">
+        <span class="m">Submitter <b>Alex</b></span>
+        <span class="m">Submitted <b>2026-02-05 11:20</b></span>
+        <span class="m">Nodes <b>3</b></span>
+        <span class="m">Links <b>2</b> (<b style="color:#D64545">1 incompatible</b>)</span>
+        <span class="m">Capability <b>Invoice Delivery</b></span>
+      </div>
+      <div class="cols">
+        <div class="col-main" style="flex:1;">
+          <div class="section-title">Full Process (read-only · reviewers can view all information)</div>
+          <div class="flow-canvas">
+            <div class="cnode" style="left:14px;top:24px;"><div class="t">Create Invoice</div><div class="s">TRANSFORMATION · Invoicing</div></div>
+            <div class="cnode" style="left:196px;top:140px;"><div class="t">Validate Tax Number</div><div class="s">VALIDATION · Tax check</div></div>
+            <div class="cnode bad" style="left:378px;top:52px;"><div class="t">Send Invoice via Email</div><div class="s">COMMUNICATION · expects JSON input</div></div>
+            <svg style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;">
+              <polyline points="166,52 200,110 200,140" fill="none" stroke="#8FA8E0" stroke-width="2"/>
+              <polyline points="348,172 405,140 405,116 434,116 434,88" fill="none" stroke="#F0A6A0" stroke-width="2" stroke-dasharray="5,4"/>
+            </svg>
+          </div>
+          <div style="font-size:11.5px;color:#98A1B5;margin-top:8px;">⚠ Node 3 has an input incompatibility: the previous step outputs XML, but Send Invoice via Email expects JSON input.</div>
+        </div>
+        <div class="col-side" style="width:280px;">
+          <div class="vcheck" style="border-color:#F3D9A0;">
+            <div style="font-weight:700;margin-bottom:6px;">Process Details</div>
+            <div style="font-size:12px;color:#4A5468;line-height:1.7;margin-bottom:10px;">
+              Description: Create invoice → Validate tax number → Send via email<br>
+              Version: v0.1<br>
+              Status: Pending (submitted for validation)<br>
+              Submission note: needed to complete invoice delivery flow reuse
+            </div>
+            <div style="font-weight:700;margin-bottom:6px;">Approval Actions</div>
+            <button class="btn btn-green" style="width:100%;padding:9px;margin-bottom:8px;" onclick="approveProcess()">✓ Approve Flow</button>
+            <button class="btn btn-danger" style="width:100%;padding:9px;" onclick="rejectProcess()">⛔ Reject (enter approval note)</button>
+            <div style="font-size:11px;color:#98A1B5;margin-top:8px;">Approval/rejection results are pushed to the submitter's inbox; the note is visible to the submitter.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inbox -->
+  <div class="browser" id="pg-inbox">
+    <div class="browser-bar"><div class="dots"><i></i><i></i><i></i></div><span class="addr">app.example.com/inbox</span><span class="pagetag">Inbox · System Notifications</span></div>
+    <div class="navbar">
+      <div class="logo"><span class="logodot"></span>API e-invoice Ecosystem</div>
+      <div class="navitem" onclick="go('pg-repository','Inbox','Top nav → Repository')">Repository</div>
+      <div class="navitem" onclick="go('pg-bpbuilder','Inbox','Top nav → BP Builder')">BP Builder</div>
+      <div class="navitem" onclick="go('pg-publisher','Inbox','Top nav → Publisher')">Publisher</div>
+      <div class="spacer"></div>
+      <div class="bell" style="background:#EAF0FE;" onclick="go('pg-inbox','Inbox','Already on inbox')">🔔<span class="dot" id="bellDot6"></span></div>
+      <div class="user"><span class="avatar">A</span> Alex <span class="role" id="roleTag2">Analyst</span></div>
+    </div>
+    <div class="content">
+      <div class="section-title">📬 Inbox · System Alerts <span class="hint">Approval and publication results are pushed here · approval notes are visible to relevant people</span></div>
+      <div class="inbox-list" id="inboxList">
+        <div class="inbox-row" onclick="markRead(this)">
+          <div class="ic" style="background:#EAF0FE;">✅</div>
+          <div class="body">
+            <div class="t">Flow《Invoice Dispatch Flow》approved <span class="badge unread">Unread</span></div>
+            <div class="d">Approver: Admin · Note: nodes and capabilities are fully linked and meet the standards; approved.<br>Your flow is now "Verified" and can be reused in BP Builder or published via Publisher.</div>
+            <div class="time" style="font-size:11px;color:#B0B8C8;margin-top:3px;">Today 10:24</div>
+          </div>
+        </div>
+        <div class="inbox-row" onclick="markRead(this)">
+          <div class="ic" style="background:#FCEBEA;">⛔</div>
+          <div class="body">
+            <div class="t">Flow《Invoice Validation Flow》rejected <span class="badge unread">Unread</span></div>
+            <div class="d">Approver: Admin · Note: node 2 is missing the required parameter taxId, and there is 1 incompatible link; please fix and resubmit.</div>
+            <div class="time" style="font-size:11px;color:#B0B8C8;margin-top:3px;">Today 09:41</div>
+          </div>
+        </div>
+        <div class="inbox-row" onclick="markRead(this)">
+          <div class="ic" style="background:#E6F6EC;">🚀</div>
+          <div class="body">
+            <div class="t">API《Send Invoice via Email》promoted to Published</div>
+            <div class="d">This API has been promoted from "Pending" to "Published" and can now be discovered and reused in the Repository.</div>
+            <div class="time" style="font-size:11px;color:#B0B8C8;margin-top:3px;">Yesterday 16:02</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+var pages = ['pg-login','pg-repository','pg-bpbuilder','pg-publisher','pg-detail','pg-flow-review','pg-inbox'];
+var trail = ['Login'];
+var unread = 2;
+var detailBack = 'pg-repository';
+function renderBell(){
+  var dots = document.querySelectorAll('.bell .dot');
+  dots.forEach(function(d){ d.style.display = unread>0 ? '' : 'none'; });
+}
+function toast(msg){
+  var t = document.getElementById('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+}
+function addNotice(title, desc, icon, color){
+  var list = document.getElementById('inboxList');
+  var row = document.createElement('div');
+  row.className = 'inbox-row';
+  row.onclick = function(){ markRead(row); };
+  row.innerHTML = '<div class="ic" style="background:'+color+';">'+icon+'</div><div class="body"><div class="t">'+title+' <span class="badge unread">Unread</span></div><div class="d">'+desc+'</div><div class="time" style="font-size:11px;color:#B0B8C8;margin-top:3px;">Just now</div></div>';
+  list.insertBefore(row, list.firstChild);
+  unread++;
+  renderBell();
+}
+function markRead(el){
+  var b = el.querySelector('.badge.unread');
+  if (b) { b.remove(); unread = Math.max(0, unread-1); renderBell(); }
+  toast('Marked as read');
+}
+function approveProcess(){
+  toast('✅ Approved: the flow is now "Verified"; the submitter will receive an inbox notification (with the approval note)');
+  addNotice('Flow《Invoice Dispatch Flow》approved','Approver: Admin · Note: nodes and capabilities are fully linked and meet the standards; approved.','✅','#EAF0FE');
+}
+function rejectProcess(){
+  var note = prompt('Enter the rejection reason (approval note, sent to the submitter):', 'Node 2 is missing a required parameter and there is 1 incompatible link; please fix and resubmit');
+  if (note === null) return;
+  note = note.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  toast('⛔ Rejected: the submitter will receive an inbox notification (with the approval note)');
+  addNotice('Flow《Invoice Dispatch Flow》rejected','Approver: Admin · Note: ' + (note||'No note provided') + '','⛔','#FCEBEA');
+}
+function submitValidation(){
+  var s = document.getElementById('bpStatus');
+  s.textContent = 'Pending';
+  s.style.color = '#B87A12';
+  toast('Submitted for validation → the flow is now "Pending Approval" in the Repository; an admin can open the full process to review it');
+}
+function promote(name){
+  toast('🚀 "'+name+'" promoted to Published → it now enters the Published status in the Repository');
+  addNotice('API《'+name+'》promoted to Published','This API has been promoted from "Pending" to "Published" and can now be discovered and reused in the Repository.','🚀','#E6F6EC');
+}
+function uploadNew(){
+  var u = document.getElementById('pubUpload');
+  u.style.display = u.style.display === 'none' ? 'block' : 'none';
+}
+function addNewApi(){
+  go('pg-publisher','Repository','+ Add API → Publisher (upload new API)');
+  document.getElementById('pubUpload').style.display = 'block';
+  document.getElementById('pubEdit').style.display = 'none';
+  toast('From <b>Repository</b> → <b>Publisher</b>: start uploading a new API (step 1 · Upload)');
+}
+function editApi(){
+  go('pg-publisher','API Details','New Version / Edit → Publisher (edit API)');
+  document.getElementById('pubEdit').style.display = 'block';
+  document.getElementById('pubUpload').style.display = 'none';
+  toast('From <b>API Details</b> → <b>Publisher</b>: edit API metadata or create a new version');
+}
+function closeEdit(){
+  document.getElementById('pubEdit').style.display = 'none';
+  toast('Edit cancelled — API unchanged');
+}
+function saveApi(){
+  var d = document.querySelector('input[name="apiStatus"]:checked');
+  var st = d ? d.value : '';
+  document.getElementById('pubEdit').style.display = 'none';
+  if (st === 'Deprecated') {
+    toast('API deactivated → automatically moved to the <b>Deprecated</b> category in the Repository');
+    addNotice('API《Send Invoice via Email》deprecated','This API was deactivated during editing and moved to the Deprecated category in the Repository.','⚠️','#FCEBEA');
+  } else {
+    toast('Changes saved — new version updated in the Repository (Active)');
+  }
+}
+function setApiStatus(){
+  toast('API deactivated → will be automatically moved to the <b>Deprecated</b> category in the Repository');
+}
+function go(page, from, why){
+  if (page === 'pg-detail') { detailBack = currentPage(); setDetailNav(); }
+  pages.forEach(function(p){ document.getElementById(p).classList.remove('active'); });
+  document.getElementById(page).classList.add('active');
+  var labels = { 'pg-login':'Login','pg-repository':'Repository','pg-bpbuilder':'BP Builder','pg-publisher':'Publisher','pg-detail':'API Details','pg-flow-review':'Process Approval','pg-inbox':'Inbox' };
+  var lb = labels[page];
+  if (trail[trail.length-1] !== lb) trail.push(lb);
+  var box = document.getElementById('trailBox');
+  box.innerHTML = '';
+  trail.forEach(function(c, i){
+    var s = document.createElement('span'); s.className = 'crumb'; s.textContent = c; box.appendChild(s);
+    if (i < trail.length-1){ var sep = document.createElement('span'); sep.className='sep'; sep.textContent=' → '; box.appendChild(sep); }
+  });
+  toast((from? 'From <b>'+from+'</b> → <b>'+lb+'</b>: '+why : lb));
+  renderBell();
+}
+function currentPage(){
+  for (var i = 0; i < pages.length; i++){ if (document.getElementById(pages[i]).classList.contains('active')) return pages[i]; }
+  return 'pg-repository';
+}
+function setDetailNav(){
+  var map = { 'pg-repository':'Repository', 'pg-bpbuilder':'BP Builder', 'pg-publisher':'Publisher' };
+  var idx = { 'pg-repository':0, 'pg-bpbuilder':1, 'pg-publisher':2 }[detailBack];
+  var navs = document.querySelectorAll('#pg-detail .navbar .navitem');
+  navs.forEach(function(n){ n.classList.remove('active'); });
+  if (idx !== undefined && navs[idx]) navs[idx].classList.add('active');
+  var bl = document.getElementById('backLabel');
+  if (bl) bl.textContent = map[detailBack] || 'Repository';
+}
+function backDetail(){
+  var map = { 'pg-repository':'Repository', 'pg-bpbuilder':'BP Builder', 'pg-publisher':'Publisher' };
+  var target = map[detailBack] ? detailBack : 'pg-repository';
+  trail = trail.filter(function(c){ return c !== 'API Details'; });
+  go(target, 'API Details', 'Back → ' + map[target]);
+}
+function resetAll(){
+  pages.forEach(function(p){ document.getElementById(p).classList.remove('active'); });
+  document.getElementById('pg-login').classList.add('active');
+  trail = ['Login'];
+  var box = document.getElementById('trailBox'); box.innerHTML = '<span class="crumb">Login</span>';
+  toast('Reset to the login page');
+}
+renderBell();
+(function(){
+  var m = (location.search.match(/view=([^&]+)/) || [])[1] || 'pg-repository';
+  if (pages.includes(m)) { go(m, 'Preview', 'direct preview'); }
+})();
+</script>
+</body>
+</html>
